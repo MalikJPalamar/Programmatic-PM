@@ -84,3 +84,56 @@ export const createTicket = (componentId: string, data: {
 
 export const resolveTicket = (componentId: string, ticketId: string) =>
   api.patch<Ticket>(`/components/${componentId}/tickets/${ticketId}/resolve`).then(r => r.data);
+
+// ── Custodian ─────────────────────────────────────────────────────────────
+
+export interface CRDVersion {
+  id: string;
+  version_number: number;
+  change_summary: string;
+  authored_by: string;
+  created_at: string;
+  content: string;
+}
+
+export interface RiskItem { risk: string; severity: 'low' | 'medium' | 'high' | 'critical'; }
+export interface AgentNeeded { type: 'human' | 'ai'; skill: string; reason: string; }
+
+export interface ChangeRequest {
+  id: string;
+  title: string;
+  description: string;
+  status: 'draft' | 'analyzed' | 'approved' | 'rejected';
+  impact_cost: string;
+  impact_cost_explanation: string;
+  impact_timeline_days: number | null;
+  impact_timeline_explanation: string;
+  impact_tooling: string[];
+  impact_risks: RiskItem[];
+  impact_agents_needed: AgentNeeded[];
+  impact_components_affected: string[];
+  custodian_recommendation: string;
+  created_at: string;
+  analyzed_at: string | null;
+}
+
+export const getCRDVersions = (projectId: string) =>
+  api.get<CRDVersion[]>(`/projects/${projectId}/custodian/crd-versions`).then(r => r.data);
+
+export const generateCRD = (projectId: string, data: { goal: string; extra_context?: string }) =>
+  api.post(`/projects/${projectId}/custodian/generate-crd`, data).then(r => r.data);
+
+export const runBreakdown = (projectId: string, data: { create_agents?: boolean }) =>
+  api.post(`/projects/${projectId}/custodian/breakdown`, data).then(r => r.data);
+
+export const getChangeRequests = (projectId: string) =>
+  api.get<ChangeRequest[]>(`/projects/${projectId}/custodian/change-requests`).then(r => r.data);
+
+export const submitChangeRequest = (projectId: string, data: { title: string; description: string }) =>
+  api.post<ChangeRequest>(`/projects/${projectId}/custodian/change-requests`, data).then(r => r.data);
+
+export const approveChangeRequest = (projectId: string, crId: string) =>
+  api.patch<ChangeRequest>(`/projects/${projectId}/custodian/change-requests/${crId}/approve`).then(r => r.data);
+
+export const rejectChangeRequest = (projectId: string, crId: string) =>
+  api.patch<ChangeRequest>(`/projects/${projectId}/custodian/change-requests/${crId}/reject`).then(r => r.data);

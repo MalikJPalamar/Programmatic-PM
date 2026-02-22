@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import (
-    Column, String, Text, Integer, Float, Boolean,
+    Column, String, Text, Integer, Float, Boolean, JSON,
     ForeignKey, DateTime, Enum as SAEnum
 )
 from sqlalchemy.orm import relationship
@@ -67,6 +67,8 @@ class Project(Base):
 
     sprints = relationship("Sprint", back_populates="project", cascade="all, delete-orphan")
     components = relationship("Component", back_populates="project", cascade="all, delete-orphan")
+    crd_versions = relationship("CRDVersion", back_populates="project", cascade="all, delete-orphan", order_by="CRDVersion.version_number")
+    change_requests = relationship("ChangeRequest", back_populates="project", cascade="all, delete-orphan")
 
 
 class Sprint(Base):
@@ -178,3 +180,57 @@ class Ticket(Base):
     resolved_at = Column(DateTime, nullable=True)
 
     component = relationship("Component", back_populates="tickets")
+
+
+# ── CRD Custodian models ────────────────────────────────────────────────────
+
+class ChangeRequestStatus(str, enum.Enum):
+    draft = "draft"
+    analyzed = "analyzed"
+    approved = "approved"
+    rejected = "rejected"
+
+
+class CRDVersion(Base):
+    """Immutable snapshot of the CRD at a point in time."""
+    __tablename__ = "crd_versions"
+
+    id = Column(String, primary_key=True, default=new_id)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False)
+    version_number = Column(Integer, nullable=False)          # 1, 2, 3 …
+    content = Column(Text, nullable=False)                    # MDX content
+    change_summary = Column(Text, default="")                 # What changed in this version
+    authored_by = Column(String, default="CRD Custodian")     # agent name
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    project = relationship("Project", back_populates="crd_versions")
+    change_request = relationship("ChangeRequest", back_populates="crd_version", uselist=False)
+
+
+class ChangeRequest(Base):
+    """A proposed change to the CRD with full impact analysis."""
+    __tablename__ = "change_requests"
+
+    id = Column(String, primary_key=True, default=new_id)
+    project_id = Column(String, ForeignKey("projects.id"), nullable=False)
+    crd_version_id = Column(String, ForeignKey("crd_versions.id"), nullable=True)  # resulting version if approved
+    title = Column(String, nullable=False)
+    description = Column(Text, default="")                    # what is being changed and why
+    status = Column(SAEnum(ChangeRequestStatus), default=ChangeRequestStatus.draft)
+
+    # Impact analysis fields (populated by CRD Custodian agent)
+    impact_cost = Column(String, default="")                  # "lower" | "same" | "higher"
+    impact_cost_explanation = Column(Text, default="")
+    impact_timeline_days = Column(Integer, nullable=True)     # delta in days (+/-)
+    impact_timeline_explanation = Column(Text, default="")
+    impact_tooling = Column(JSON, default=list)               # ["Tool A", "Tool B"]
+    impact_risks = Column(JSON, default=list)                 # [{"risk": "...", "severity": "high"}]
+    impact_agents_needed = Column(JSON, default=list)         # [{"type": "ai", "skill": "..."}]
+    impact_components_affected = Column(JSON, default=list)   # component names that must change
+    custodian_recommendation = Column(Text, default="")       # approve / reconsider + rationale
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    analyzed_at = Column(DateTime, nullable=True)
+
+    project = relationship("Project", back_populates="change_requests")
+    crd_version = relationship("CRDVersion", back_populates="change_request")

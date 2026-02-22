@@ -9,6 +9,9 @@ frontend/node_modules/
 frontend/dist/
 frontend/.vite/
 
+# Env secrets — never commit
+.env
+
 # OS
 .DS_Store
 *.swp

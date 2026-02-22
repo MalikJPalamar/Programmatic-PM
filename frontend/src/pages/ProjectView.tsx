@@ -7,8 +7,9 @@ import { getProject, getComponents, getAgents, createSprint, createAgent } from 
 import ProjectGraph from '../components/ProjectGraph';
 import ComponentPanel from '../components/ComponentPanel';
 import CreateComponentModal from '../components/CreateComponentModal';
+import CustodianPanel from '../components/CustodianPanel';
 
-type Tab = 'graph' | 'crd' | 'agents';
+type Tab = 'graph' | 'crd' | 'agents' | 'custodian';
 
 export default function ProjectView() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -107,15 +108,17 @@ export default function ProjectView() {
 
         {/* Tabs */}
         <div className="flex bg-slate-800 rounded-lg overflow-hidden text-sm">
-          {(['graph', 'crd', 'agents'] as Tab[]).map(t => (
+          {(['graph', 'crd', 'agents', 'custodian'] as Tab[]).map(t => (
             <button
               key={t}
               onClick={() => setTab(t)}
               className={`px-4 py-1.5 font-medium transition-colors capitalize ${
-                tab === t ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                tab === t
+                  ? t === 'custodian' ? 'bg-violet-700 text-white' : 'bg-blue-600 text-white'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
-              {t === 'crd' ? 'CRD' : t.charAt(0).toUpperCase() + t.slice(1)}
+              {t === 'crd' ? 'CRD' : t === 'custodian' ? '🧠 Custodian' : t.charAt(0).toUpperCase() + t.slice(1)}
             </button>
           ))}
         </div>
@@ -290,6 +293,17 @@ export default function ProjectView() {
                 )}
               </div>
             </div>
+          </div>
+        )}
+
+        {tab === 'custodian' && (
+          <div className="flex-1 overflow-hidden">
+            <CustodianPanel
+              projectId={project.id}
+              projectName={project.name}
+              hasCRD={!!project.crd_content}
+              onRefresh={load}
+            />
           </div>
         )}
       </div>
