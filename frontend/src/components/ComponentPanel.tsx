@@ -128,6 +128,30 @@ export default function ComponentPanel({ component, onClose, onRefresh }: Props)
           </div>
         </div>
 
+        {/* Complexity + First Principles Rationale */}
+        {(component.complexity || component.first_principles_rationale) && (
+          <div className="space-y-2">
+            {component.complexity && (
+              <div className="flex items-center gap-2">
+                <div className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Complexity</div>
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                  component.complexity === 'high' ? 'bg-red-900 text-red-300' :
+                  component.complexity === 'medium' ? 'bg-amber-900 text-amber-300' :
+                  'bg-slate-700 text-slate-300'
+                }`}>
+                  {component.complexity}
+                </span>
+              </div>
+            )}
+            {component.first_principles_rationale && (
+              <div>
+                <div className="text-xs text-slate-500 font-semibold uppercase tracking-wide mb-1">Why This Exists</div>
+                <p className="text-slate-400 text-xs leading-relaxed">{component.first_principles_rationale}</p>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Agents */}
         {component.agents.length > 0 && (
           <div>
