@@ -1,7 +1,10 @@
 # Python
 backend/.venv/
 backend/__pycache__/
+backend/**/__pycache__/
+**/__pycache__/
 backend/*.pyc
+**/*.pyc
 backend/programmatic_pm.db
 
 # Node
