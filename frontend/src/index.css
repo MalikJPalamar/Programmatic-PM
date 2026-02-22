@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  --color-pending: #94a3b8;
+  --color-in-progress: #3b82f6;
+  --color-blocked: #ef4444;
+  --color-fulfilled: #10b981;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0f172a;
+  color: #f1f5f9;
+}
+
+.edge-fulfilled .react-flow__edge-path {
+  stroke: #10b981 !important;
+  stroke-width: 2.5px !important;
+}
+.edge-in_progress .react-flow__edge-path {
+  stroke: #3b82f6 !important;
+  stroke-width: 2px !important;
+  stroke-dasharray: 8 4 !important;
+}
+.edge-blocked .react-flow__edge-path {
+  stroke: #ef4444 !important;
+  stroke-width: 2px !important;
+  stroke-dasharray: 4 4 !important;
+}
+.edge-pending .react-flow__edge-path {
+  stroke: #475569 !important;
+  stroke-width: 1.5px !important;
+  stroke-dasharray: 3 6 !important;
+}
+
+.react-flow__background {
+  background: #0f172a !important;
+}
