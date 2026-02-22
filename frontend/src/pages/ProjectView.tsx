@@ -149,7 +149,7 @@ export default function ProjectView() {
                   </button>
                 </div>
               ) : (
-                <ReactFlowProvider>
+                <ReactFlowProvider key={components.map(c => `${c.id}:${c.status}`).join('|')}>
                   <ProjectGraph
                     projectId={project.id}
                     sprints={project.sprints}

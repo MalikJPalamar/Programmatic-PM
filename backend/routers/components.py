@@ -19,6 +19,8 @@ def _build_read(comp: Component) -> ComponentRead:
         description=comp.description,
         ideal_state_condition=comp.ideal_state_condition,
         status=comp.status,
+        complexity=comp.complexity or "",
+        first_principles_rationale=comp.first_principles_rationale or "",
         position_x=comp.position_x,
         position_y=comp.position_y,
         created_at=comp.created_at,

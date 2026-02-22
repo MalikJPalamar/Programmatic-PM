@@ -83,6 +83,7 @@ class ChangeRequestRead(BaseModel):
     impact_agents_needed: list
     impact_components_affected: list
     custodian_recommendation: str
+    proposed_crd_content: str = ""
     created_at: datetime
     analyzed_at: Optional[datetime]
 
@@ -174,6 +175,7 @@ def breakdown_endpoint(
             project_id=project_id,
             name=sd["name"],
             description=sd.get("description", ""),
+            rationale=sd.get("rationale", ""),
             order=sd.get("order", 0),
         )
         db.add(sprint)
@@ -238,6 +240,8 @@ def breakdown_endpoint(
             name=cd["name"],
             description=cd.get("description", ""),
             ideal_state_condition=cd["ideal_state_condition"],
+            complexity=cd.get("complexity", ""),
+            first_principles_rationale=cd.get("first_principles_rationale", ""),
         )
         db.add(comp)
         db.flush()
@@ -323,6 +327,9 @@ def create_change_request(
         existing_components=components_dicts,
     )
 
+    rec = analysis.get("recommendation", "")
+    proposed_content = analysis.get("updated_crd_content", "") or ""
+
     cr = ChangeRequest(
         project_id=project_id,
         title=body.title,
@@ -337,22 +344,21 @@ def create_change_request(
         impact_agents_needed=analysis.get("impact_agents_needed", []),
         impact_components_affected=analysis.get("impact_components_affected", []),
         custodian_recommendation=(
-            f"[{analysis.get('recommendation','?').upper()}] "
+            f"[{rec.upper()}] "
             f"{analysis.get('recommendation_rationale','')}"
         ),
+        proposed_crd_content=proposed_content,
         analyzed_at=datetime.utcnow(),
     )
     db.add(cr)
     db.flush()
 
-    # Store updated CRD as new version if custodian recommends approval
-    rec = analysis.get("recommendation", "")
-    if rec in ("approve", "approve_with_conditions") and analysis.get("updated_crd_content"):
-        new_content = analysis["updated_crd_content"]
+    # Auto-approve and apply CRD update if custodian recommends it
+    if rec in ("approve", "approve_with_conditions") and proposed_content:
         version = CRDVersion(
             project_id=project_id,
             version_number=_next_version(project_id, db),
-            content=new_content,
+            content=proposed_content,
             change_summary=analysis.get("change_summary", body.title),
             authored_by="CRD Custodian",
         )
@@ -360,7 +366,7 @@ def create_change_request(
         db.flush()
         cr.crd_version_id = version.id
         cr.status = ChangeRequestStatus.approved
-        project.crd_content = new_content
+        project.crd_content = proposed_content
 
     db.commit()
     db.refresh(cr)
@@ -384,6 +390,21 @@ def approve_change_request(
         raise HTTPException(status_code=400, detail="Already approved")
 
     cr.status = ChangeRequestStatus.approved
+
+    # Apply the proposed CRD content if available and not already applied
+    if cr.proposed_crd_content and not cr.crd_version_id:
+        version = CRDVersion(
+            project_id=project_id,
+            version_number=_next_version(project_id, db),
+            content=cr.proposed_crd_content,
+            change_summary=cr.title,
+            authored_by="CRD Custodian (manual approval)",
+        )
+        db.add(version)
+        db.flush()
+        cr.crd_version_id = version.id
+        project.crd_content = cr.proposed_crd_content
+
     db.commit()
     db.refresh(cr)
     return cr

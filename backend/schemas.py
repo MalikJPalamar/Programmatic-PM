@@ -78,6 +78,8 @@ class ComponentRead(BaseModel):
     description: str
     ideal_state_condition: str
     status: ComponentStatus
+    complexity: str = ""
+    first_principles_rationale: str = ""
     position_x: float
     position_y: float
     created_at: datetime
@@ -102,6 +104,7 @@ class SprintRead(BaseModel):
     project_id: str
     name: str
     description: str
+    rationale: str = ""
     order: int
     status: SprintStatus
     created_at: datetime

@@ -78,6 +78,7 @@ class Sprint(Base):
     project_id = Column(String, ForeignKey("projects.id"), nullable=False)
     name = Column(String, nullable=False)
     description = Column(Text, default="")
+    rationale = Column(Text, default="")  # why this sprint/phase exists in this order
     order = Column(Integer, default=0)
     status = Column(SAEnum(SprintStatus), default=SprintStatus.pending)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -109,6 +110,8 @@ class Component(Base):
     description = Column(Text, default="")
     ideal_state_condition = Column(Text, nullable=False)  # The binary "done" statement
     status = Column(SAEnum(ComponentStatus), default=ComponentStatus.pending)
+    complexity = Column(String, default="")               # low | medium | high (from breakdown)
+    first_principles_rationale = Column(Text, default="") # why this component is necessary
     # Graph layout hints (set by frontend drag-and-drop or auto-layout)
     position_x = Column(Float, default=0.0)
     position_y = Column(Float, default=0.0)
@@ -228,6 +231,7 @@ class ChangeRequest(Base):
     impact_agents_needed = Column(JSON, default=list)         # [{"type": "ai", "skill": "..."}]
     impact_components_affected = Column(JSON, default=list)   # component names that must change
     custodian_recommendation = Column(Text, default="")       # approve / reconsider + rationale
+    proposed_crd_content = Column(Text, default="")           # updated CRD from Custodian (applied on approve)
 
     created_at = Column(DateTime, default=datetime.utcnow)
     analyzed_at = Column(DateTime, nullable=True)

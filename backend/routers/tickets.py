@@ -48,13 +48,19 @@ def resolve_ticket(component_id: str, ticket_id: str, db: Session = Depends(get_
     ticket.resolved_at = datetime.utcnow()
     db.flush()
 
-    # If no more open tickets, move component back to in_progress
+    # If no more open tickets, unblock the component.
+    # Move to in_progress only if all dependencies are already fulfilled;
+    # otherwise move back to pending (dependency gate must still be respected).
     open_count = db.query(Ticket).filter(
         Ticket.component_id == component_id,
         Ticket.status == TicketStatus.open,
     ).count()
     if open_count == 0 and comp.status == ComponentStatus.blocked:
-        comp.status = ComponentStatus.in_progress
+        all_deps_fulfilled = all(
+            dep.depends_on_component.status == ComponentStatus.fulfilled
+            for dep in comp.dependencies
+        )
+        comp.status = ComponentStatus.in_progress if all_deps_fulfilled else ComponentStatus.pending
 
     db.commit()
     db.refresh(ticket)

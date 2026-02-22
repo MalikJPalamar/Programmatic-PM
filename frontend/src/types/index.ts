@@ -32,6 +32,8 @@ export interface Component {
   description: string;
   ideal_state_condition: string;
   status: ComponentStatus;
+  complexity: string;
+  first_principles_rationale: string;
   position_x: number;
   position_y: number;
   created_at: string;
@@ -46,6 +48,7 @@ export interface Sprint {
   project_id: string;
   name: string;
   description: string;
+  rationale: string;
   order: number;
   status: SprintStatus;
   created_at: string;
